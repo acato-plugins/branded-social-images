@@ -513,10 +513,10 @@ class Admin {
 					<div class="editable-container">
 						<pre
 							contenteditable="true"
-							class="editable"><?php print $fields['text']['current_value']; ?></pre>
+							class="editable"><?php print esc_html( $fields['text']['current_value'] ); ?></pre>
 						<?php foreach ( $text_fallback_chain as $type => $text ) {
 							?>
-							<div class="text-alternate type-<?php print $type; ?>"><?php print $text; ?></div><?php
+							<div class="text-alternate type-<?php print esc_attr( $type ); ?>"><?php print esc_html( $text ); ?></div><?php
 						} ?>
 					</div>
 				</div>
@@ -611,7 +611,7 @@ class Admin {
 			<div class="area--debug closed collapsible">
 				<h2><?php _e( 'Debug log', Plugin::TEXT_DOMAIN ); ?><span class="toggle"></span></h2>
 				<div class="inner">
-					<pre><?php print $log; ?></pre>
+					<pre><?php print esc_html( $log ); ?></pre>
 					<em><?php $date = date( 'd-m-Y H:i:s', get_option( '_transient_timeout_' . Plugin::OPTION_PREFIX . '_debug_log' ) );
 						print sprintf( __( 'This log will be available until %s or until overwritten by a new log.', Plugin::TEXT_DOMAIN ), $date ); ?></em>
 				</div>

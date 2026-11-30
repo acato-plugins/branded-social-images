@@ -5,7 +5,7 @@
  * Plugin URI: https://github.com/acato-plugins/branded-social-images
  * Author: Acato
  * Author URI: https://acato.nl
- * Version: 1.2.4
+ * Version: 1.2.5
  * License: GPL2
  */
 
