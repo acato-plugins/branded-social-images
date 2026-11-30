@@ -38,7 +38,7 @@ class Admin {
 		add_action( 'admin_init', [ static::class, 'process_post' ], 11 );
 		add_action( 'admin_enqueue_scripts', function () {
 			$script = ( ! defined( 'BSI_UNMINIFIED' ) ? 'admin/admin.min.js' : 'admin/admin.js' );
-			$style  = ( ! defined( 'BSI_UNMINIFIED' ) ? 'admin/admin.css' : 'admin/admin.min.css' );
+			$style  = ( ! defined( 'BSI_UNMINIFIED' ) ? 'admin/admin.min.css' : 'admin/admin.css' );
 			wp_enqueue_script( Plugin::SCRIPT_STYLE_HANDLE, plugins_url( $script, __DIR__ ), [
 				'jquery',
 				'jquery-ui-slider',
@@ -445,7 +445,7 @@ class Admin {
 		$text_fallback_chain = Plugin::text_fallback_chain();
 		// No OG title configured yet: for unpublished posts there is no reliable page to scrape,
 		// so let the editor prefill the title live from the post title (see .auto-title handling in admin.js).
-		if ( get_the_ID() && empty( $text_fallback_chain['meta'] ) ) { // post but no title configured
+		if ( get_the_ID() && '' === trim( (string) get_post_meta( get_the_ID(), Plugin::OPTION_PREFIX . 'text', true ) ) ) { // post but no title configured
 			$status = get_post_status( get_the_ID() );
 			if ( $status && 'publish' !== $status ) { // unpublished; keep in sync with scrape_title_data()
 				$editor_class[] = 'auto-title';
@@ -467,6 +467,8 @@ class Admin {
 			data-font="<?php print $text_settings['font-file']; ?>"
 			data-use-thumbnail="<?php print Plugin::field_list()['admin']['image_use_thumbnail']['current_value']; ?>">
 			<?php if ( $is_meta_panel ) { ?>
+				<?php // tells the save whether the text still follows the title; admin.js sets it to 0 on a manual edit ?>
+				<input type="hidden" id="bsi-auto-title" name="branded_social_images_auto_title" value="<?php print in_array( 'auto-title', explode( ' ', $editor_class ), true ) ? '1' : '0'; ?>">
 				<div class="settings">
 					<div class="area--settings">
 						<h2><?php _e( 'Settings', Plugin::TEXT_DOMAIN ); ?></h2>
@@ -689,10 +691,17 @@ class Admin {
 						if ( $key === 'text' && ! empty( $value ) ) {
 							$value = strip_tags( $value );
 						}
-						if ( $key === 'text' && Plugin::text_is_identical( $value, self::array_first( Plugin::text_fallback_chain() ) ) ) {
+						// $_POST is slashed (update_post_meta() expects that), compare the text as typed
+						$text = wp_unslash( $value );
+						if ( $key === 'text' && Plugin::text_is_identical( $text, self::array_first( Plugin::text_fallback_chain() ) ) ) {
 							$value = '';
 						}
-						if ( $key === 'text' && Plugin::text_is_identical( $value, Plugin::getInstance()->dummy_data( 'text' ) ) ) {
+						// the editor builds the auto-title from the raw title; get_the_title() (fallback chain) adds curly quotes and "Private: ".
+						// only while the text still follows the title, so typed text that happens to match is kept.
+						if ( $key === 'text' && ! empty( $_POST['branded_social_images_auto_title'] ) && Plugin::text_is_identical( $text, self::raw_auto_title( $post_id ) ) ) {
+							$value = '';
+						}
+						if ( $key === 'text' && Plugin::text_is_identical( $text, Plugin::getInstance()->dummy_data( 'text' ) ) ) {
 							$value = '';
 						}
 						update_post_meta( $post_id, "$namespace$key", $value );
@@ -1102,6 +1111,19 @@ EOCSS;
 
 	private static function array_first( array $array ) {
 		return reset( $array );
+	}
+
+	/**
+	 * The auto-title as the editor builds it: the title format with the raw post title (see set_auto_title in admin.js).
+	 *
+	 * @param int $post_id
+	 *
+	 * @return string
+	 */
+	private static function raw_auto_title( $post_id ): string {
+		$raw_title = (string) get_post_field( 'post_title', $post_id, 'raw' );
+
+		return strtr( Plugin::title_format( $post_id, true ), [ '{title}' => '' !== $raw_title ? $raw_title : '{title}' ] );
 	}
 
 	private static function nonce_field( $action, $referer = true, $echo = true ) {
