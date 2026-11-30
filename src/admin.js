@@ -538,7 +538,8 @@ import decodeEntities from './helpers/decode_entities';
 			var new_title = bsi_settings.title_format;
 
 			if ( '' !== input_title && input_title !== nbsp ) {
-				new_title = bsi_settings.title_format.replace( '{title}', input_title );
+				// a function as replacement, so $ in a title is not read as a pattern ($&, $$)
+				new_title = bsi_settings.title_format.replace( '{title}', () => input_title );
 			}
 			texteditor_target.val( new_title );
 			texteditor.text( new_title );
@@ -547,26 +548,37 @@ import decodeEntities from './helpers/decode_entities';
 		// Block editor: the title lives in the editor canvas, which is an iframe (always, since WordPress 7.0),
 		// so it cannot be found or monitored in this document. Follow the title in the editor data store instead.
 		if ($body.is('.block-editor-page')) {
-			var last_title = null;
+			var last_raw_title = null;
 			var title_decoder = document.createElement( 'textarea' );
+			var stop_following_title = null;
+
 			var follow_block_editor_title = function () {
+				// auto-title is only ever switched off (manual edit), never back on: stop listening for good.
 				if (!editor.is( '.auto-title' )) {
+					stop_following_title?.();
+					stop_following_title = null;
 					return;
 				}
+
 				var editor_store = wp.data.select( 'core/editor' );
 				if (!editor_store || !editor_store.getCurrentPostId()) {
 					return; // not loaded yet
 				}
+
+				// cheap check first: subscribe fires on every change in any store, the title rarely changes.
+				var raw_title = editor_store.getEditedPostAttribute( 'title' ) || '';
+				if (raw_title === last_raw_title) {
+					return;
+				}
+				last_raw_title = raw_title;
+
 				// the stored title can contain entities (&amp;); decode them like the server does (html_entity_decode).
 				// a textarea decodes entities without creating elements, so markup in the title stays text.
-				title_decoder.innerHTML = editor_store.getEditedPostAttribute( 'title' ) || '';
-				var input_title = title_decoder.value;
-				if (input_title !== last_title) {
-					last_title = input_title;
-					set_auto_title( input_title );
-				}
+				title_decoder.innerHTML = raw_title;
+				set_auto_title( title_decoder.value );
 			};
-			wp.data.subscribe( follow_block_editor_title );
+
+			stop_following_title = wp.data.subscribe( follow_block_editor_title );
 			follow_block_editor_title();
 			return;
 		}

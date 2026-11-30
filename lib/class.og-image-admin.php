@@ -689,10 +689,16 @@ class Admin {
 						if ( $key === 'text' && ! empty( $value ) ) {
 							$value = strip_tags( $value );
 						}
-						if ( $key === 'text' && Plugin::text_is_identical( $value, self::array_first( Plugin::text_fallback_chain() ) ) ) {
+						// $_POST is slashed (update_post_meta() expects that), compare the text as typed
+						$text = wp_unslash( $value );
+						if ( $key === 'text' && Plugin::text_is_identical( $text, self::array_first( Plugin::text_fallback_chain() ) ) ) {
 							$value = '';
 						}
-						if ( $key === 'text' && Plugin::text_is_identical( $value, Plugin::getInstance()->dummy_data( 'text' ) ) ) {
+						// the editor builds the auto-title from the raw title; get_the_title() (fallback chain) adds curly quotes and "Private: "
+						if ( $key === 'text' && Plugin::text_is_identical( $text, self::raw_auto_title( $post_id ) ) ) {
+							$value = '';
+						}
+						if ( $key === 'text' && Plugin::text_is_identical( $text, Plugin::getInstance()->dummy_data( 'text' ) ) ) {
 							$value = '';
 						}
 						update_post_meta( $post_id, "$namespace$key", $value );
@@ -1102,6 +1108,19 @@ EOCSS;
 
 	private static function array_first( array $array ) {
 		return reset( $array );
+	}
+
+	/**
+	 * The auto-title as the editor builds it: the title format with the raw post title (see set_auto_title in admin.js).
+	 *
+	 * @param int $post_id
+	 *
+	 * @return string
+	 */
+	private static function raw_auto_title( $post_id ): string {
+		$raw_title = (string) get_post_field( 'post_title', $post_id, 'raw' );
+
+		return strtr( Plugin::title_format( $post_id, true ), [ '{title}' => '' !== $raw_title ? $raw_title : '{title}' ] );
 	}
 
 	private static function nonce_field( $action, $referer = true, $echo = true ) {
