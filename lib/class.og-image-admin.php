@@ -445,7 +445,7 @@ class Admin {
 		$text_fallback_chain = Plugin::text_fallback_chain();
 		// No OG title configured yet: for unpublished posts there is no reliable page to scrape,
 		// so let the editor prefill the title live from the post title (see .auto-title handling in admin.js).
-		if ( get_the_ID() && empty( $text_fallback_chain['meta'] ) ) { // post but no title configured
+		if ( get_the_ID() && '' === trim( (string) get_post_meta( get_the_ID(), Plugin::OPTION_PREFIX . 'text', true ) ) ) { // post but no title configured
 			$status = get_post_status( get_the_ID() );
 			if ( $status && 'publish' !== $status ) { // unpublished; keep in sync with scrape_title_data()
 				$editor_class[] = 'auto-title';
@@ -467,6 +467,8 @@ class Admin {
 			data-font="<?php print $text_settings['font-file']; ?>"
 			data-use-thumbnail="<?php print Plugin::field_list()['admin']['image_use_thumbnail']['current_value']; ?>">
 			<?php if ( $is_meta_panel ) { ?>
+				<?php // tells the save whether the text still follows the title; admin.js sets it to 0 on a manual edit ?>
+				<input type="hidden" id="bsi-auto-title" name="branded_social_images_auto_title" value="<?php print in_array( 'auto-title', explode( ' ', $editor_class ), true ) ? '1' : '0'; ?>">
 				<div class="settings">
 					<div class="area--settings">
 						<h2><?php _e( 'Settings', Plugin::TEXT_DOMAIN ); ?></h2>
@@ -694,8 +696,9 @@ class Admin {
 						if ( $key === 'text' && Plugin::text_is_identical( $text, self::array_first( Plugin::text_fallback_chain() ) ) ) {
 							$value = '';
 						}
-						// the editor builds the auto-title from the raw title; get_the_title() (fallback chain) adds curly quotes and "Private: "
-						if ( $key === 'text' && Plugin::text_is_identical( $text, self::raw_auto_title( $post_id ) ) ) {
+						// the editor builds the auto-title from the raw title; get_the_title() (fallback chain) adds curly quotes and "Private: ".
+						// only while the text still follows the title, so typed text that happens to match is kept.
+						if ( $key === 'text' && ! empty( $_POST['branded_social_images_auto_title'] ) && Plugin::text_is_identical( $text, self::raw_auto_title( $post_id ) ) ) {
 							$value = '';
 						}
 						if ( $key === 'text' && Plugin::text_is_identical( $text, Plugin::getInstance()->dummy_data( 'text' ) ) ) {

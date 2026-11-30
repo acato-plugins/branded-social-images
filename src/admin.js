@@ -209,6 +209,7 @@ import decodeEntities from './helpers/decode_entities';
 
 			// once we edit, remove the automatic update
 			editor.removeClass('auto-title');
+			$('#bsi-auto-title').val('0');
 		});
 
 		texteditor_target.on('blur keyup input', () => {
@@ -219,6 +220,7 @@ import decodeEntities from './helpers/decode_entities';
 
 			// once we edit, remove the automatic update
 			editor.removeClass('auto-title');
+			$('#bsi-auto-title').val('0');
 		});
 
 		// update editor when target edited

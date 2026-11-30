@@ -1234,6 +1234,7 @@ function hex_to_rgba(hex) {
 
       // once we edit, remove the automatic update
       editor.removeClass('auto-title');
+      $('#bsi-auto-title').val('0');
     });
     texteditor_target.on('blur keyup input', () => {
       // console.log('interaction with hidden field: ', e);
@@ -1243,6 +1244,7 @@ function hex_to_rgba(hex) {
 
       // once we edit, remove the automatic update
       editor.removeClass('auto-title');
+      $('#bsi-auto-title').val('0');
     });
 
     // update editor when target edited
