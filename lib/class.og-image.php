@@ -369,6 +369,9 @@ class Image {
 		$text = apply_filters( 'bsi_text', $text, $post_id, $this->image_id, $type );
 		Plugin::log( 'Text determination: text after filter  bsi_text; ' . ( $text ?: '( no text )' ) );
 
+		// the image is plain text; titles from WordPress (get_the_title, bloginfo) contain entities like &#8217; and &amp;
+		$text = html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
 		return $text;
 	}
 

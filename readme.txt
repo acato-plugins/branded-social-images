@@ -3,7 +3,7 @@ Contributors: rmpel,borkweb,acato,kennydude,Mte90
 Tags: Open Graph Image, OG Image, featured image, social image, facebook image
 Requires at least: 4.7
 Tested up to: 7.1.5
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -146,7 +146,11 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
-= 1.2.4 =
+= 1.2.5 =
+* Security: hardened the output of texts in the post editor panel and the debug log.
+* Fixed: characters like &, ' and ’ in a post or site title showed up as codes (`&amp;`, `&#8217;`) on the image when the image text is built from the title format, for example for unpublished posts.
+
+= 1.2.4 (Unreleased) =
 * Fixed: the text on the image no longer followed the post title while typing in the block editor. Recent WordPress versions show the title inside a frame the plugin could not see; it now reads the title from the editor itself. Titles with characters like &, ' or $ are shown correctly, and an unchanged title (also of a private post) is no longer saved as custom text, so the image keeps following later title changes. Opening a draft that has its own image text no longer replaces that text with the title.
 * Fixed: oEmbed (link previews in WordPress and other sites) and Rank Math structured data now include the social image whenever the page has one, including when it only uses the fallback image, and leave it out when there is no image at all.
 * Fixed: when Branded Social Images is turned off for a page, its social image address now returns "not found" instead of still showing the image, and the "View Social Image" link is no longer shown in the toolbar.
